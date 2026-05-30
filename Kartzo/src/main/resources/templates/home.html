@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartify - Home</title>
+
+<!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg glass-nav sticky-top">
+    <div class="container py-2">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-bag-heart-fill me-2"></i>Cartify
+        </a>
+        <button class="navbar-toggler bg-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+            <!-- Anonymous -->
+            <div class="d-flex gap-3 mt-3 mt-lg-0" sec:authorize="isAnonymous()">
+                <a href="/login" class="nav-btn nav-btn-outline w-100">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                </a>
+                <a href="/register" class="nav-btn nav-btn-primary w-100">
+                    <i class="bi bi-person-plus me-1"></i>Register
+                </a>
+            </div>
+
+            <!-- Authenticated User -->
+            <div class="d-flex flex-column flex-lg-row gap-3 align-items-lg-center mt-3 mt-lg-0" sec:authorize="hasRole('USER')">
+                <a href="/user/wishlist" class="nav-btn nav-btn-outline position-relative">
+                    <i class="bi bi-heart"></i>
+                    <span class="ms-1">Wishlist</span>
+                </a>
+                <a href="/user/cart" class="nav-btn nav-btn-primary position-relative">
+                    <i class="bi bi-cart3"></i>
+                    <span class="ms-1">Cart</span>
+                </a>
+                <a href="/user/orders" class="nav-btn nav-btn-outline">
+                    <i class="bi bi-box-seam"></i>
+                    <span class="ms-1">Orders</span>
+                </a>
+                <a href="/user/profile" class="nav-btn nav-btn-outline">
+                    <i class="bi bi-person"></i>
+                    <span class="ms-1">Profile</span>
+                </a>
+                <a href="/logout" class="nav-btn nav-btn-outline border-danger text-danger">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span class="ms-1">Logout</span>
+                </a>
+            </div>
+
+            <!-- Admin -->
+            <div class="d-flex flex-column flex-lg-row gap-3 mt-3 mt-lg-0" sec:authorize="hasRole('ADMIN')">
+                <a href="/admin/dashboard" class="nav-btn nav-btn-primary">
+                    <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                </a>
+                <a href="/logout" class="nav-btn nav-btn-outline border-danger text-danger">
+                    <i class="bi bi-box-arrow-right me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container text-center animate-fade-in">
+        <h1 class="hero-title">Welcome to Cartify</h1>
+        <p class="lead mb-5 text-white-50">Discover amazing products at incredible prices. Curated just for you.</p>
+        <a href="#products" class="btn-modern btn-primary-modern btn-lg px-5 py-3 text-white">
+            <i class="bi bi-shop me-2"></i> Start Shopping
+        </a>
+    </div>
+</section>
+
+<main id="products" class="container my-5">
+
+    <!-- Empty State -->
+    <div class="empty-state" th:if="${#lists.isEmpty(products)}">
+        <i class="bi bi-inbox"></i>
+        <h3>No Products Available</h3>
+        <p>There are no products available at the moment. Please check back later or contact the administrator.</p>
+        <a href="/" class="btn btn-primary">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh Page
+        </a>
+    </div>
+
+    <!-- Search and Filter Controls -->
+    <div class="row mb-4 search-sort-container" th:if="${not #lists.isEmpty(products) or keyword != null or category != null or minPrice != null or maxPrice != null}">
+        <div class="col-12">
+            <form class="card p-3 shadow-sm border-0" method="get" th:action="@{/}" id="filterForm">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label text-muted small mb-1 fw-medium">Search</label>
+                        <input type="text" name="keyword" class="form-control" placeholder="Search products..." th:value="${keyword}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-muted small mb-1 fw-medium">Category</label>
+                        <select name="category" class="form-select">
+                            <option value="">All Categories</option>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}" th:selected="${cat == category}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label text-muted small mb-1 fw-medium">Min Price (₹)</label>
+                        <input type="number" name="minPrice" class="form-control" placeholder="0" th:value="${minPrice}" min="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label text-muted small mb-1 fw-medium">Max Price (₹)</label>
+                        <input type="number" name="maxPrice" class="form-control" placeholder="Any" th:value="${maxPrice}" min="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label text-muted small mb-1 fw-medium">Sort By</label>
+                        <select name="sort" class="form-select">
+                            <option value="name" th:selected="${sort == 'name'}">Name</option>
+                            <option value="price" th:selected="${sort == 'price'}">Price</option>
+                            <option value="category" th:selected="${sort == 'category'}">Category</option>
+                        </select>
+                    </div>
+                    <div class="col-md-12 d-flex justify-content-end mt-3 gap-2">
+                        <a href="/" class="btn btn-light" th:if="${keyword != null or category != null or minPrice != null or maxPrice != null}">Clear Filters</a>
+                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-funnel me-2"></i>Apply Filters</button>
+                    </div>
+                </div>
+                <input type="hidden" name="direction" th:value="${direction}">
+                <input type="hidden" name="size" th:value="${param.size}" th:if="${param.size != null}">
+            </form>
+        </div>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        <div class="col" th:each="product:${products}">
+            <div class="card h-100 product-card">
+                <a th:href="'/product/' + ${product.id}" class="text-decoration-none text-dark position-relative d-block">
+                    <div class="product-image-wrapper">
+                        <img th:src="${product.imageLink}" 
+                             class="product-image" 
+                             th:alt="${product.name}"
+                             loading="lazy"
+                             onerror="this.src='https://placehold.co/400x400?text=No+Image';this.style.padding='1rem';"
+                             onload="this.classList.add('loaded');">
+                    </div>
+                    <span th:if="${product.stock < 1}" class="card-badge bg-danger text-white m-2">
+                        Out of Stock
+                    </span>
+                    <span th:if="${product.stock >= 1}" class="card-badge bg-success text-white m-2">
+                        In Stock
+                    </span>
+                </a>
+                <div class="card-body d-flex flex-column p-4">
+                    <a th:href="'/product/' + ${product.id}" class="text-decoration-none text-dark">
+                        <h5 class="card-title fw-bold mb-2" th:text="${product.name}"></h5>
+                    </a>
+                    <div class="mb-3 text-warning">
+                        <i class="bi" th:each="i : ${#numbers.sequence(1, 5)}"
+                           th:classappend="${i <= product.averageRating ? 'bi-star-fill' : (i - 0.5 <= product.averageRating ? 'bi-star-half' : 'bi-star')}"
+                           th:style="${i > product.averageRating && i - 0.5 > product.averageRating ? 'color: #E5E7EB;' : ''}">
+                        </i>
+                        <small class="text-muted ms-1">(<span th:text="${product.reviewCount}"></span>)</small>
+                    </div>
+                    <span class="badge bg-light text-secondary border mb-3 d-inline-block w-auto" th:text="${product.category}"></span>
+                    <p class="card-text description mb-3 text-secondary" th:text="${product.description}"></p>
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <span class="h4 mb-0 fw-bold text-primary" th:text="${'₹' + product.price}"></span>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="/login" class="btn-modern btn-primary-modern text-white" sec:authorize="isAnonymous()">
+                                <i class="bi bi-box-arrow-in-right"></i> Login to Buy
+                            </a>
+                            <a th:if="${product.stock < 1}" class="btn-modern btn-secondary-modern opacity-50" sec:authorize="hasRole('USER')" disabled>
+                                <i class="bi bi-x-circle"></i> Out of Stock
+                            </a>
+                            <a th:if="${product.stock >= 1}" th:href="'/user/add-cart/'+${product.id}" 
+                               class="btn-modern btn-primary-modern text-white" sec:authorize="hasRole('USER')">
+                                <i class="bi bi-cart-plus"></i> Add to Cart
+                            </a>
+                            <a th:href="'/user/wishlist/add/'+${product.id}" class="btn-modern nav-btn-outline" sec:authorize="hasRole('USER')">
+                                <i class="bi bi-heart"></i> Save
+                            </a>
+                            <div class="btn-group w-100 mt-2" sec:authorize="hasRole('ADMIN')">
+                                <a th:href="'/admin/edit/'+${product.id}" class="btn btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a th:href="'/admin/delete/'+${product.id}" class="btn btn-danger">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav aria-label="Page navigation" class="mt-4" th:if="${totalPages > 0}">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                <a class="page-link" 
+                   th:href="@{/(page=${currentPage - 1}, sort=${sort}, direction=${direction}, size=${param.size}, keyword=${keyword}, category=${category}, minPrice=${minPrice}, maxPrice=${maxPrice})}" 
+                   aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+            <li class="page-item" 
+                th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                th:classappend="${pageNum == currentPage ? 'active' : ''}">
+                <a class="page-link" 
+                   th:href="@{/(page=${pageNum}, sort=${sort}, direction=${direction}, size=${param.size}, keyword=${keyword}, category=${category}, minPrice=${minPrice}, maxPrice=${maxPrice})}" 
+                   th:text="${pageNum + 1}"></a>
+            </li>
+            <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                <a class="page-link" 
+                   th:href="@{/(page=${currentPage + 1}, sort=${sort}, direction=${direction}, size=${param.size}, keyword=${keyword}, category=${category}, minPrice=${minPrice}, maxPrice=${maxPrice})}" 
+                   aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+</main>
+
+<!-- Footer -->
+<footer class="py-5 mt-5 border-top">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-md-4 text-center text-md-start">
+                <h5 class="mb-3 fw-bold text-white"><i class="bi bi-bag-heart-fill me-2"></i>Cartify</h5>
+                <p class="text-white-50">Your premium destination for amazing products and exclusive deals.</p>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="#" class="btn btn-outline-light rounded-circle"><i class="bi bi-facebook"></i></a>
+                    <a href="#" class="btn btn-outline-light rounded-circle"><i class="bi bi-twitter"></i></a>
+                    <a href="#" class="btn btn-outline-light rounded-circle"><i class="bi bi-instagram"></i></a>
+                </div>
+            </div>
+            <div class="col-md-4 text-center text-md-end text-white-50">
+                <p class="mb-0">&copy; 2026 Cartify. All rights reserved.</p>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Toast Messages -->
+<script th:inline="javascript">
+document.addEventListener('DOMContentLoaded', function() {
+    // Toast function
+    function showToast(message, type = 'success') {
+        if (!message) return;
+
+        const toastContainer = document.getElementById('toastContainer');
+        const toastElement = document.createElement('div');
+        toastElement.className = `toast align-items-center text-bg-${type} border-0 mb-2`;
+        toastElement.setAttribute('role', 'alert');
+        toastElement.setAttribute('aria-live', 'assertive');
+        toastElement.setAttribute('aria-atomic', 'true');
+        
+        toastElement.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="bi ${type === 'success' ? 'bi-check-circle' : 'bi-exclamation-circle'} me-2"></i>
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+
+        toastContainer.appendChild(toastElement);
+        const toast = new bootstrap.Toast(toastElement, {
+            autohide: true,
+            delay: 3000
+        });
+        toast.show();
+
+        // Remove the toast element after it's hidden
+        toastElement.addEventListener('hidden.bs.toast', function() {
+            toastElement.remove();
+        });
+    }
+
+    // Get messages from Thymeleaf
+    const success = /*[[${success}]]*/ null;
+    const error = /*[[${error}]]*/ null;
+    
+    // Show messages if they exist
+    if (success) {
+        showToast(success, 'success');
+    }
+    if (error) {
+        showToast(error, 'danger');
+    }
+});
+</script>
+</body>
+</html>

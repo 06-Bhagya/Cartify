@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Cartify</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <!-- Checkout Header -->
+    <div class="bg-primary-subtle py-5 mb-5 border-bottom">
+        <div class="container">
+            <div class="d-flex flex-column">
+                <a href="/user/cart" class="text-decoration-none text-primary fw-medium mb-3 hover-primary transition-all d-inline-flex align-items-center">
+                    <i class="bi bi-arrow-left me-2"></i> Back to Cart
+                </a>
+                <h1 class="display-5 fw-bold text-dark mb-0">Checkout</h1>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Content -->
+    <div class="container mb-5 pb-5">
+        <div class="row g-5">
+            <!-- Customer Details -->
+            <div class="col-lg-8">
+                <div class="glass-panel p-5 border-0">
+                    <h4 class="fw-bold mb-4 text-dark"><i class="bi bi-truck me-2 text-primary"></i> Delivery Information</h4>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="text" class="form-control bg-light" id="userName" th:value="${user.name}" readonly>
+                                <label for="userName">Full Name</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="email" class="form-control bg-light" id="userEmail" th:value="${user.email}" readonly>
+                                <label for="userEmail">Email Address</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input type="tel" class="form-control bg-light" id="userPhone" th:value="${user.mobile}" readonly>
+                                <label for="userPhone">Phone Number</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <textarea class="form-control bg-white" id="deliveryAddress" placeholder="Enter your full delivery address" required style="height: 120px;"></textarea>
+                                <label for="deliveryAddress">Complete Delivery Address</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="col-lg-4">
+                <div class="glass-panel p-4 border-0 position-sticky" style="top: 100px;">
+                    <h4 class="fw-bold mb-4 text-dark">Order Summary</h4>
+                    
+                    <!-- Product List -->
+                    <div class="product-list mb-4 d-flex flex-column gap-3">
+                        <div class="product-item" th:each="item : ${items}">
+                            <div class="d-flex align-items-center gap-3 bg-light rounded p-2 border">
+                                <div class="bg-white rounded p-1 text-center border" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                    <img th:src="${item.product.imageLink}" th:alt="${item.product.name}" class="img-fluid rounded" style="max-height: 50px; object-fit: contain;">
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden">
+                                    <h6 class="mb-1 text-truncate fw-semibold" th:text="${item.product.name}"></h6>
+                                    <p class="mb-0 text-muted small">
+                                        Qty: <span th:text="${item.quantity}"></span> × ₹<span th:text="${#numbers.formatDecimal(item.product.price, 0, 2)}"></span>
+                                    </p>
+                                </div>
+                                <div class="text-end ps-2">
+                                    <p class="mb-0 fw-bold text-dark">₹<span th:text="${#numbers.formatDecimal(item.quantity * item.product.price, 0, 2)}"></span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Coupon Form -->
+                    <div class="mb-4 pt-3 border-top">
+                        <div th:if="${appliedCoupon == null}">
+                            <label class="form-label mb-2 fw-medium text-secondary">Have a Promo Code?</label>
+                            <form th:action="@{/user/apply-coupon}" method="post" class="d-flex gap-2">
+                                <input type="text" name="code" class="form-control" placeholder="Enter code" required style="text-transform: uppercase;">
+                                <button type="submit" class="btn-modern btn-outline-primary-modern">Apply</button>
+                            </form>
+                        </div>
+                        <div th:if="${appliedCoupon != null}" class="alert alert-success d-flex justify-content-between align-items-center mb-0 p-3 rounded border-0 bg-success-subtle">
+                            <div class="text-success fw-medium">
+                                <i class="bi bi-tag-fill me-2"></i>
+                                <span class="fw-bold text-uppercase" th:text="${appliedCoupon.code}"></span> applied!
+                            </div>
+                            <a href="/user/remove-coupon" class="text-danger text-decoration-none hover-primary transition-all" title="Remove Coupon"><i class="bi bi-x-circle-fill fs-5"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Price Details -->
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between mb-2 text-secondary">
+                            <span>Subtotal</span>
+                            <span class="fw-medium text-dark">₹<span th:text="${#numbers.formatDecimal(subTotal, 0, 2)}"></span></span>
+                        </div>
+                        <div th:if="${discountAmount != null && discountAmount > 0}" class="d-flex justify-content-between mb-2 text-success">
+                            <span>Discount</span>
+                            <span class="fw-bold">-₹<span th:text="${#numbers.formatDecimal(discountAmount, 0, 2)}"></span></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3 text-secondary">
+                            <span>Shipping</span>
+                            <span class="text-success fw-medium">Free Delivery</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-4 mt-3 pt-3 border-top">
+                            <span class="fw-bold text-dark">Total Amount</span>
+                            <span class="fw-bold fs-4 text-primary">₹<span th:text="${#numbers.formatDecimal(total, 0, 2)}"></span></span>
+                        </div>
+
+                        <button id="rzp-button" class="btn-modern btn-primary-modern w-100 btn-lg text-white shadow-sm">
+                            <i class="bi bi-lock-fill me-2"></i> Pay Securely
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Container -->
+    <div class="alert-container">
+        <!-- Success Alert -->
+        <div th:if="${success}" 
+             class="alert alert-success d-flex align-items-center" 
+             role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <div th:text="${success}"></div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Error Alert -->
+        <div th:if="${error}" 
+             class="alert alert-danger d-flex align-items-center" 
+             role="alert">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>
+            <div th:text="${error}"></div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Razorpay Integration -->
+    <script th:inline="javascript">
+        var options = {
+            "key": /*[[${razorpayKeyId}]]*/ '', 
+            "amount": /*[[${amount}]]*/ 0 * 100, // Amount in paise
+            "currency": "INR",
+            "name": "Cartify",
+            "description": "Purchase from Cartify",
+            "image": "https://your-logo-url.com/logo.png", // Replace with your logo URL
+            "order_id": /*[[${razorpayOrderId}]]*/ '', 
+            "handler": function (response) {
+                // Get delivery address
+                var address = document.querySelector('textarea[placeholder="Enter your full delivery address"]').value;
+                if (!address) {
+                    alert('Please enter a delivery address');
+                    return;
+                }
+                
+                // On successful payment
+                window.location.href = "/user/payment/success?paymentId=" + response.razorpay_payment_id + 
+                                     "&orderId=" + response.razorpay_order_id + 
+                                     "&signature=" + response.razorpay_signature +
+                                     "&address=" + encodeURIComponent(address);
+            },
+            "prefill": {
+                "name": /*[[${userName}]]*/ '',
+                "email": /*[[${userEmail}]]*/ '',
+                "contact": /*[[${userContact}]]*/ ''
+            },
+            "theme": {
+                "color": "#4F46E5"
+            }
+        };
+
+        document.getElementById('rzp-button').onclick = function(e) {
+            e.preventDefault();
+            
+            var address = document.querySelector('textarea[placeholder="Enter your full delivery address"]').value;
+            if (!address) {
+                alert('Please enter a delivery address');
+                return;
+            }
+
+            var isMock = /*[[${isMock}]]*/ false;
+            if (isMock) {
+                // Mock direct success for demo
+                var mockPaymentId = "pay_mock_" + Math.random().toString(36).substring(7);
+                var orderId = /*[[${razorpayOrderId}]]*/ '';
+                window.location.href = "/user/payment/success?paymentId=" + mockPaymentId + 
+                                     "&orderId=" + orderId + 
+                                     "&signature=mock_sig" +
+                                     "&address=" + encodeURIComponent(address);
+            } else {
+                var rzp1 = new Razorpay(options);
+                rzp1.open();
+            }
+        }
+    </script>
+
+    <!-- Auto-dismiss alerts -->
+    <script>
+        setTimeout(function() {
+            document.querySelectorAll('.alert').forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+
+</html>
